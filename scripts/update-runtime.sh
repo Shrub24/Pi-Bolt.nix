@@ -30,19 +30,25 @@ if [ $# -gt 1 ]; then
 elif [ $# -eq 1 ]; then
 	version="$1"
 else
-	# The newest stable release. The tag scheme is bolt-vX.Y.Z, and a prerelease is not a release.
+	# The newest stable release, tagged pi-bolt-vX.Y.Z or (before 1.5.1) bolt-vX.Y.Z; a prerelease is not a release.
 	version="$(
 		curl -fsSL "https://api.github.com/repos/opensec-git/Pi-Bolt/releases?per_page=100" |
 			jq -r '[.[]
-			        | select((.prerelease | not) and (.tag_name | test("^bolt-v[0-9]+\\.[0-9]+\\.[0-9]+$")))
-			        | .tag_name | sub("^bolt-v"; "")]
+			        | select((.prerelease | not) and (.tag_name | test("^(pi-)?bolt-v[0-9]+\\.[0-9]+\\.[0-9]+$")))
+			        | .tag_name | sub("^(pi-)?bolt-v"; "")]
 			       | sort_by(split(".") | map(tonumber)) | last // empty'
 	)" || die "cannot read the list of releases"
 fi
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "the version is X.Y.Z, not '$version'"
 
 openssl version | grep -q '^OpenSSL 3' || die "OpenSSL 3 is needed to check the release's signature"
-base="https://github.com/opensec-git/Pi-Bolt/releases/download/bolt-v$version"
+# The release's tag, as nix/runtime.nix names it.
+if [ "$(printf '%s\n1.5.1\n' "$version" | sort -t. -k1,1n -k2,2n -k3,3n | head -n 1)" = 1.5.1 ]; then
+	tag="pi-bolt-v$version"
+else
+	tag="bolt-v$version"
+fi
+base="https://github.com/opensec-git/Pi-Bolt/releases/download/$tag"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 

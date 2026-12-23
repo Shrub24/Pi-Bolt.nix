@@ -14,12 +14,14 @@ let
     data.assets.${stdenv.hostPlatform.system}
       or (throw "pi-bolt-runtime: no release asset for ${stdenv.hostPlatform.system}");
   updateRuntime = callPackage ./update-runtime.nix { };
+  # Releases from 1.5.1 on are tagged pi-bolt-vX.Y.Z, earlier ones bolt-vX.Y.Z (Pi-Bolt's release_tag, scripts/lib/common.sh).
+  tag = (if lib.versionAtLeast data.version "1.5.1" then "pi-bolt-v" else "bolt-v") + data.version;
 in
 stdenv.mkDerivation {
   pname = "pi-bolt-runtime";
   version = data.version;
   src = fetchurl {
-    url = "https://github.com/opensec-git/Pi-Bolt/releases/download/bolt-v${data.version}/${asset.name}";
+    url = "https://github.com/opensec-git/Pi-Bolt/releases/download/${tag}/${asset.name}";
     inherit (asset) hash;
   };
 
