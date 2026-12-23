@@ -19,16 +19,16 @@
     "pi-bolt": {
       "flake": false,
       "locked": {
-        "lastModified": 1797117777,
-        "narHash": "sha256-sD1qt8Bd0rg7eg33j45KBBpEWfDUH3SerCae075fTpA=",
+        "lastModified": 1797718123,
+        "narHash": "sha256-d0jMnqrkrwLww/K9V7rZdxIEiwI6bInRC7bN8qge+48=",
         "owner": "opensec-git",
         "repo": "Pi-Bolt",
-        "rev": "836911bcdeb8c22069b8ef4ad599363c189ed965",
+        "rev": "93c7927623c1128f92045d83a91fb5c359e10452",
         "type": "github"
       },
       "original": {
         "owner": "opensec-git",
-        "ref": "bolt-v1.4.9",
+        "ref": "pi-bolt-v1.6.0",
         "repo": "Pi-Bolt",
         "type": "github"
       }
