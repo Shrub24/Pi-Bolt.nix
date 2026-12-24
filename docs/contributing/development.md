@@ -14,7 +14,8 @@ nix flake check --no-build --all-systems
 nix flake check
 ```
 
-The last command builds checks for the current system. CI builds every declared check on x86_64 and aarch64 Linux. For a focused
+The last command builds checks for the current system. CI builds every declared check on x86_64 and aarch64 Linux and on
+Apple silicon macOS. For a focused
 change, build its named check instead; for example `nix build .#checks.x86_64-linux.settings`.
 
 New files must be tracked for a Git-backed flake to see them. Keep unrelated changes out of a contribution.

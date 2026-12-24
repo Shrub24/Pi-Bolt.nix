@@ -16,7 +16,7 @@ From the repository root:
 
    Without a version the updater selects the newest stable release. It verifies the signature on `SHA256SUMS` against
    `keys/release.pub`, reads `RUNTIME_STAMP`, writes `nix/runtime-data.nix`, and compares evaluated versions, hashes and stamps
-   for both platforms. It builds no runtime; repeating a recorded release changes nothing.
+   for every platform. It builds no runtime; repeating a recorded release changes nothing.
 
 2. Change the `pi-bolt` input tag in `flake.nix`, then run `nix flake lock`.
 3. Run the [repository checks](development.md#check-the-package), build the intended packages and inspect `--version`/`doctor`.
@@ -32,8 +32,8 @@ The runtime declares `passthru.updateScript`, so:
 nix-update --use-update-script packages.x86_64-linux.pi-bolt-runtime
 ```
 
-This dispatches to the same updater. Plain `nix-update` is not the replacement: it would not coordinate both hashes and the
-stamp. Moving the release source input remains a separate lock/tag change.
+This dispatches to the same updater. Plain `nix-update` is not the replacement: it would not coordinate every platform's hash and
+the stamp. Moving the release source input remains a separate lock/tag change.
 
 Plugin dependency locks are consumer-owned and have a [different workflow](../guides/dependencies.md#keep-manifests-and-pins-together).
 
