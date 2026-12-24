@@ -4,6 +4,7 @@
 # lib.fileset needs a local path, and a flake input is a store path, so the filter is builtins.path's.
 {
   lib,
+  stdenv,
   source,
 }:
 let
@@ -50,6 +51,13 @@ in
       "docs"
       "VERSION"
       "sources.json"
+    ]
+    # On macOS the compile records the pages a start reads (scripts/lib/darwin_hot_pages.py), driving Pi through the
+    # benchmarks' terminal harness, its fake model and fixture. Linux reads none of them, so its source does not move with them.
+    ++ lib.optionals stdenv.hostPlatform.isDarwin [
+      "bench/harness.py"
+      "bench/fake_model.py"
+      "bench/fixtures"
     ]
   );
 }

@@ -25,26 +25,28 @@ stdenv.mkDerivation {
     inherit (asset) hash;
   };
 
-  nativeBuildInputs = [ patchelf ];
+  nativeBuildInputs = lib.optionals stdenv.hostPlatform.isLinux [ patchelf ];
   dontConfigure = true;
   dontBuild = true;
   # The engine is an AOT image: stripping it or patching its ELF beyond the interpreter below damages it.
   dontStrip = true;
   dontPatchELF = true;
 
+  # On macOS the engine is a Mach-O that loads the system's dyld as it is shipped: there is no interpreter to set, so the Linux
+  # patchelf below is left out and the archive's ad-hoc signature stays valid.
   installPhase = ''
     runHook preInstall
     mkdir -p $out
     cp -r . $out/
     chmod -R u+w $out
     # The compile links against this, and rewriting the compiled executable afterwards would damage its image.
-    patchelf --set-interpreter ${stdenv.cc.bintools.dynamicLinker} $out/bun
+    ${lib.optionalString stdenv.hostPlatform.isLinux "patchelf --set-interpreter ${stdenv.cc.bintools.dynamicLinker} $out/bun"}
     runHook postInstall
   '';
 
   passthru = {
     inherit (data) stamp assets;
-    # A shared update workflow runs `nix-update --use-update-script` on this attribute: the version, both platforms' hashes and
+    # A shared update workflow runs `nix-update --use-update-script` on this attribute: the version, every platform's hash and
     # the stamp move together, which nix-update on its own cannot do (scripts/update-runtime.sh).
     updateScript = [ (lib.getExe updateRuntime) ];
   };

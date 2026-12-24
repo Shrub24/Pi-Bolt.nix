@@ -23,6 +23,7 @@ die() {
 declare -A assets=(
 	[x86_64-linux]=pi-bolt-runtime-linux-x64.tar.gz
 	[aarch64-linux]=pi-bolt-runtime-linux-arm64.tar.gz
+	[aarch64-darwin]=pi-bolt-runtime-darwin-arm64.tar.gz
 )
 
 if [ $# -gt 1 ]; then

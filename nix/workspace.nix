@@ -1,6 +1,7 @@
 # The Pi-Bolt workspace: the build `npm run build:offline` makes from the root lockfile, as upstream Pi's flake does
 # (workspacePackages). It is its own derivation, so it rebuilds only when a file it builds from changes (nix/source.nix).
 {
+  lib,
   stdenv,
   nodejs,
   importNpmLock,
@@ -27,8 +28,8 @@ stdenv.mkDerivation {
   nativeBuildInputs = [
     nodejs
     importNpmLock.npmConfigHook
-    autoPatchelfHook
-  ];
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isLinux [ autoPatchelfHook ];
   # The loader the prebuilt npm binaries ask for; the build sandbox has none of the host's.
   buildInputs = [ stdenv.cc.cc.lib ];
   npmRebuildFlags = [ "--ignore-scripts" ];
@@ -37,7 +38,7 @@ stdenv.mkDerivation {
     runHook preBuild
     # The build installs npm's prebuilt binaries and now runs some (biome, from Pi 1.2.0's schema check), which a sandbox
     # cannot start unpatched. `dontFixup` keeps the phase below as the only place that runs it.
-    autoPatchelf node_modules/@biomejs
+    ${lib.optionalString stdenv.hostPlatform.isLinux "autoPatchelf node_modules/@biomejs"}
     npm run build:offline
     runHook postBuild
   '';

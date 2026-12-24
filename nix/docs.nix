@@ -25,8 +25,8 @@ stdenvNoCC.mkDerivation {
     nodejs
     importNpmLock.npmConfigHook
     python3
-    autoPatchelfHook
-  ];
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isLinux [ autoPatchelfHook ];
   buildInputs = [ stdenv.cc.cc.lib ];
   npmRebuildFlags = [ "--ignore-scripts" ];
   env.ASTRO_TELEMETRY_DISABLED = "1";
@@ -34,7 +34,7 @@ stdenvNoCC.mkDerivation {
   buildPhase = ''
     runHook preBuild
     export HOME=$TMPDIR
-    autoPatchelf node_modules
+    ${lib.optionalString stdenv.hostPlatform.isLinux "autoPatchelf node_modules"}
     npm run build
     python3 ${../scripts/check-docs.py} dist
     runHook postBuild

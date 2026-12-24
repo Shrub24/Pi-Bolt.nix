@@ -75,25 +75,31 @@
         pi-bolt-example = pkgs.pi-bolt.withPlugins (ps: [ ps.word-count ]);
       });
 
-      apps = forAllSystems (pkgs: {
-        # Never fails: flags a release whose unit template changed, for a person to look at (CI runs it non-blocking).
-        checkSystemdUnit = {
-          type = "app";
-          program = nixpkgs.lib.getExe (
-            pkgs.callPackage ./nix/check-systemd-unit.nix {
-              runtime = pkgs.pi-bolt-runtime;
-              source = pi-bolt-source;
-            }
-          );
-          meta.description = "Compare nix/remote-control-unit.nix with the unit the pinned Pi-Bolt generates";
-        };
-        # Run from the repository root: it edits nix/runtime.nix there.
-        update-runtime = {
-          type = "app";
-          program = nixpkgs.lib.getExe (pkgs.callPackage ./nix/update-runtime.nix { });
-          meta.description = "Move the runtime to a Pi-Bolt release: the version, both platforms' hashes and the engine stamp";
-        };
-      });
+      apps = forAllSystems (
+        pkgs:
+        # The unit is systemd's, which macOS does not have.
+        nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          # Never fails: flags a release whose unit template changed, for a person to look at (CI runs it non-blocking).
+          checkSystemdUnit = {
+            type = "app";
+            program = nixpkgs.lib.getExe (
+              pkgs.callPackage ./nix/check-systemd-unit.nix {
+                runtime = pkgs.pi-bolt-runtime;
+                source = pi-bolt-source;
+              }
+            );
+            meta.description = "Compare nix/remote-control-unit.nix with the unit the pinned Pi-Bolt generates";
+          };
+        }
+        // {
+          # Run from the repository root: it edits nix/runtime.nix there.
+          update-runtime = {
+            type = "app";
+            program = nixpkgs.lib.getExe (pkgs.callPackage ./nix/update-runtime.nix { });
+            meta.description = "Move the runtime to a Pi-Bolt release: the version, every platform's hash and the engine stamp";
+          };
+        }
+      );
 
       formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
     };
