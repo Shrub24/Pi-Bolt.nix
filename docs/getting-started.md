@@ -4,7 +4,7 @@ title: Getting started
 
 # Getting started
 
-Requires Nix with flakes enabled, on x86_64 or aarch64 Linux.
+Requires Nix with flakes enabled, on x86_64 or aarch64 Linux, or on an Apple silicon Mac. Intel Macs are not supported: Pi-Bolt publishes no runtime for them.
 
 ## Try it
 

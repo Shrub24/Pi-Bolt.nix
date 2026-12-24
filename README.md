@@ -2,7 +2,7 @@
 
 [Pi-Bolt](https://github.com/opensec-git/Pi-Bolt), packaged with Nix, with optional Pi extensions compiled into the executable.
 
-Unofficial; not maintained by the Pi-Bolt project. Supports **x86_64-linux** and **aarch64-linux**.
+Unofficial; not maintained by the Pi-Bolt project. Supports **x86_64-linux**, **aarch64-linux** and **aarch64-darwin** (Apple silicon).
 
 **[Documentation](https://shrub24.github.io/Pi-Bolt.nix/)** · [Installation](https://shrub24.github.io/Pi-Bolt.nix/getting-started/)
 · [Examples](examples/README.md)
