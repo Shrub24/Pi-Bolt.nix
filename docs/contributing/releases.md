@@ -18,6 +18,9 @@ From the repository root:
    `keys/release.pub`, reads `RUNTIME_STAMP`, writes `nix/runtime-data.nix`, and compares evaluated versions, hashes and stamps
    for every platform. It builds no runtime; repeating a recorded release changes nothing.
 
+   The platforms are the entries in `nix/runtime-data.nix`. A release without one of their archives is refused rather than
+   left half-updated; to move the rest without it, delete that platform's entry first, which also drops its flake outputs.
+
 2. Change the `pi-bolt` input tag in `flake.nix`, then run `nix flake lock`.
 3. Run the [repository checks](development.md#check-the-package), build the intended packages and inspect `--version`/`doctor`.
 

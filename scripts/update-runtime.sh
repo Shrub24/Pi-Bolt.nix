@@ -6,8 +6,10 @@
 #   nix run .#update-runtime -- 0.9.6     a chosen release
 #
 # The values come from the release's signed SHA256SUMS and RUNTIME_STAMP, checked against keys/release.pub, this repository's
-# pinned copy of the release key. Nothing is built: the two platform hashes and the stamp move together, and each is compared
-# with the signed sums by evaluation afterwards. The `pi-bolt` input's tag is a separate step (docs/MAINTAINING.md).
+# pinned copy of the release key. Nothing is built: every platform's hash and the stamp move together, and each is compared
+# with the signed sums by evaluation afterwards. The platforms are the ones nix/runtime-data.nix lists: a release that lacks one
+# of their archives is refused, since a hash left at the old release would not match the new version's URL. To move the others
+# without it, delete that platform's entry first (which also drops its outputs from the flake). The `pi-bolt` input's tag is a separate step (docs/MAINTAINING.md).
 set -euo pipefail
 [ -f nix/runtime-data.nix ] && [ -f keys/release.pub ] || {
 	echo "update-runtime: run it from the repository root" >&2
@@ -19,12 +21,12 @@ die() {
 	exit 1
 }
 
-# The runtime archive each Nix system uses.
-declare -A assets=(
-	[x86_64-linux]=pi-bolt-runtime-linux-x64.tar.gz
-	[aarch64-linux]=pi-bolt-runtime-linux-arm64.tar.gz
-	[aarch64-darwin]=pi-bolt-runtime-darwin-arm64.tar.gz
-)
+# The runtime archive each Nix system uses, as nix/runtime-data.nix lists them: that file is the one list of platforms.
+declare -A assets=()
+while IFS='=' read -r system name; do
+	assets[$system]="$name"
+done < <(nix eval --json --file nix/runtime-data.nix assets | jq -r 'to_entries[] | "\(.key)=\(.value.name)"')
+[ "${#assets[@]}" -gt 0 ] || die "nix/runtime-data.nix lists no platforms"
 
 if [ $# -gt 1 ]; then
 	die "usage: $0 [version]"
@@ -74,6 +76,8 @@ stamp="$(tr -d '\n' <"$tmp/RUNTIME_STAMP")"
 # Each archive's SRI hash, as name=hash lines for awk.
 asset_hashes=""
 for system in "${!assets[@]}"; do
+	[ "$(awk -v file="${assets[$system]}" '$2 == file' "$tmp/SHA256SUMS" | grep -c .)" -eq 1 ] ||
+		die "release $version has no single ${assets[$system]} for $system; to update without it, delete $system from nix/runtime-data.nix"
 	asset_hashes+="${assets[$system]}=$(nix hash convert --hash-algo sha256 --to sri "$(sum_of "${assets[$system]}")")"$'\n'
 done
 
