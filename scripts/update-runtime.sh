@@ -70,10 +70,18 @@ stamp="$(tr -d '\n' <"$tmp/RUNTIME_STAMP")"
 [[ "$stamp" =~ ^[0-9a-f]{16}$ ]] || die "RUNTIME_STAMP is not a 16-digit hex stamp: $stamp"
 [ "$(sha256sum "$tmp/RUNTIME_STAMP" | cut -d' ' -f1)" = "$(sum_of RUNTIME_STAMP)" ] || die "checksum mismatch for RUNTIME_STAMP"
 
+# Each archive's SRI hash, as name=hash lines for awk.
+asset_hashes=""
+for system in "${!assets[@]}"; do
+	asset_hashes+="${assets[$system]}=$(nix hash convert --hash-algo sha256 --to sri "$(sum_of "${assets[$system]}")")"$'\n'
+done
+
 # One pass over the file: the version, the stamp, and each archive's hash, which is keyed by the asset name beside it.
-awk -v version="$version" -v stamp="$stamp" \
-	-v name_x86="${assets[x86_64-linux]}" -v hash_x86="$(nix hash convert --hash-algo sha256 --to sri "$(sum_of "${assets[x86_64-linux]}")")" \
-	-v name_arm="${assets[aarch64-linux]}" -v hash_arm="$(nix hash convert --hash-algo sha256 --to sri "$(sum_of "${assets[aarch64-linux]}")")" '
+awk -v version="$version" -v stamp="$stamp" -v hashes="$asset_hashes" '
+	BEGIN {
+		n = split(hashes, lines, "\n")
+		for (i = 1; i <= n; i++) if (lines[i] != "") { eq = index(lines[i], "="); hash_of[substr(lines[i], 1, eq - 1)] = substr(lines[i], eq + 1) }
+	}
 	/^  version = "/ { sub(/"[^"]*"/, "\"" version "\""); print; next }
 	/^  stamp = "/ { sub(/"[^"]*"/, "\"" stamp "\""); print; next }
 	/^      name = "/ {
@@ -84,7 +92,7 @@ awk -v version="$version" -v stamp="$stamp" \
 		next
 	}
 	/^      hash = "/ && name != "" {
-		hash = (name == name_x86) ? hash_x86 : ((name == name_arm) ? hash_arm : "")
+		hash = (name in hash_of) ? hash_of[name] : ""
 		if (hash == "") {
 			print "update-runtime: there is no hash for " name > "/dev/stderr"
 			exit 1
