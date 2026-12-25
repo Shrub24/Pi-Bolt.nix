@@ -46,9 +46,6 @@ args@{
   launchers ? { },
   # The JIT build: compiled code as always, and run-time loaded extensions JIT-compiled too.
   jit ? false,
-  # The largest module (top-level bytecode, in bytes) the AOT compiler takes. The compiler names the module it refused; raise
-  # this for it (docs/PLUGINS.md, "Large modules").
-  maxAotCandidateBytecodeSize ? null,
   # Fail when the source's engine stamp is not the runtime's. Set false to warn instead: the stamp also covers files that do not
   # affect this system (scripts/build-runtime.ps1), so a branch that edits only those could not be built otherwise.
   checkRuntimeStamp ? true,
@@ -326,6 +323,13 @@ stdenvNoCC.mkDerivation (
         # The runtime derivation ships the engine unpacked and linked to this system's loader.
         cp -r ${runtime} runtime
         chmod -R u+w runtime
+        ${lib.optionalString stdenv.hostPlatform.isx86_64 ''
+          # From Bun 1.5, --cpu baseline targets bun-linux-x64-baseline, which Bun fetches as another executable to build on.
+          # The base stays this runtime's engine, as it was when the target was the runtime's own: Bun takes it from its cache.
+          export BUN_INSTALL_CACHE_DIR=$TMPDIR/bun-cache
+          mkdir -p $BUN_INSTALL_CACHE_DIR
+          cp runtime/bun $BUN_INSTALL_CACHE_DIR/bun-linux-x64-baseline-v$(runtime/bun --version)
+        ''}
 
         ${lib.optionalString (finalAttrs.plugins != [ ]) ''
           ${stagePluginSet}
@@ -338,9 +342,6 @@ stdenvNoCC.mkDerivation (
 
       installPhase = ''
         runHook preInstall
-        ${lib.optionalString (maxAotCandidateBytecodeSize != null) ''
-          export BUN_JSC_maximumAOTCandidateBytecodeSize=${toString maxAotCandidateBytecodeSize}
-        ''}
         mkdir -p $out/lib
         # --cpu baseline: code tuned for the builder's CPU could not be shared or substituted.
         PIBOLT_WORK=$TMPDIR/work \
@@ -461,9 +462,14 @@ stdenvNoCC.mkDerivation (
     doInstallCheck = true;
     installCheckPhase = ''
       runHook preInstallCheck
-      said=$(HOME=$TMPDIR BUN_STATIC_HEAP_VERBOSE=1 $out/bin/pi --version 2>&1)
-      grep -q 'image registered: true' <<< "$said"
-      ${lib.optionalString jit "grep -q 'JIT on' <<< \"$said\""}
+      # The AOT build reports its image under BUN_AOT_VERBOSE; the JIT build holds bytecode and has none (as build-pi.sh checks).
+      said=$(HOME=$TMPDIR BUN_AOT_VERBOSE=1 $out/bin/pi --version 2>&1)
+      ${
+        if jit then
+          "grep -q 'JIT on' <<< \"$said\""
+        else
+          "grep -Eq '\\[aot\\] image: [0-9]+ bytes' <<< \"$said\""
+      }
       # The launcher resolves to the executable's own folder, which is what doctor checks (see installPhase).
       doctor=$(PI_OFFLINE=1 HOME=$TMPDIR PATH=$out/bin:$PATH $out/bin/pi-bolt doctor 2>&1 || true)
       grep -q '(this Pi-Bolt)' <<< "$doctor" || {

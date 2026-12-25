@@ -2,16 +2,16 @@
 # signed SHA256SUMS gives it. scripts/update-runtime.sh is the only writer; nix/runtime.nix builds from it, and flake.nix takes
 # its platform list from it.
 {
-  version = "1.6.0";
-  stamp = "8a62a5b37189818b";
+  version = "1.7.2";
+  stamp = "50b837c76c76e482";
   assets = {
     x86_64-linux = {
       name = "pi-bolt-runtime-linux-x64.tar.gz";
-      hash = "sha256-BuqF993RAhZXuMkxUILQ0intUoQX5EoaxyXZTeb5jSY=";
+      hash = "sha256-PjXyMjY8uIwR2cR1luVO4pdF75viTer5gMJXoEnvTWU=";
     };
     aarch64-linux = {
       name = "pi-bolt-runtime-linux-arm64.tar.gz";
-      hash = "sha256-DnS27FTgdaMv0VNlVb5HQDaMqTGAiQFotqfuLiMGAlE=";
+      hash = "sha256-Wqx7l3g+iSeO9sCCaTMlsl9vP0Xv+J6Q1SW24qiWbcA=";
     };
   };
 }
