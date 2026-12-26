@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-latest, ubuntu-24.04-arm]
+        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     steps:
@@ -34,5 +34,7 @@ jobs:
           done
       # Non-blocking: Pi-Bolt generates its systemd unit in code, so a release can change the shape we write. Flag it, do not
       # fail the build over it.
+      # (Linux only: macOS has no systemd, and the flake has no such app there.)
       - run: nix run .#checkSystemdUnit
+        if: runner.os == 'Linux'
         continue-on-error: true

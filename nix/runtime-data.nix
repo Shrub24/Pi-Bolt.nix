@@ -13,5 +13,9 @@
       name = "pi-bolt-runtime-linux-arm64.tar.gz";
       hash = "sha256-Wqx7l3g+iSeO9sCCaTMlsl9vP0Xv+J6Q1SW24qiWbcA=";
     };
+    aarch64-darwin = {
+      name = "pi-bolt-runtime-darwin-arm64.tar.gz";
+      hash = "sha256-d1QZFbcehqRfD1NeADs0JGipiPNrePKkVxM0olVeQYw=";
+    };
   };
 }

@@ -6,7 +6,7 @@ title: Packages and launchers
 
 ## Flake outputs
 
-Available on `x86_64-linux` and `aarch64-linux`:
+Available on `x86_64-linux`, `aarch64-linux` and `aarch64-darwin`:
 
 | Output | Meaning |
 | --- | --- |

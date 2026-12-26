@@ -8,7 +8,7 @@ Install [Pi-Bolt](https://github.com/opensec-git/Pi-Bolt) through Nix, with opti
 Keep the agent, plugin dependencies and launch configuration in the same declarative setup. Runtime-loaded extensions are also
 supported.
 
-This is an unofficial package for **x86_64-linux** and **aarch64-linux**. Installation is the package and its overlay, not a
+This is an unofficial package for **x86_64-linux**, **aarch64-linux** and **aarch64-darwin**. Installation is the package and its overlay, not a
 module; the one module here is an opt-in unit for the remote control service. The first build compiles from source using
 Pi-Bolt's released engine; it can take a while.
 

@@ -19,6 +19,7 @@ args@{
   runCommand,
   nodejs,
   libxcb,
+  darwin,
   ripgrep,
   fd,
   # The runtime the release needs (nix/runtime.nix). Its version must be the release's.
@@ -294,11 +295,17 @@ stdenvNoCC.mkDerivation (
       nativeBuildInputs = [
         python3
         rsync
-        autoPatchelfHook
-        nodejs
+      ]
+      ++ lib.optionals stdenv.hostPlatform.isLinux [ autoPatchelfHook ]
+      ++ [ nodejs ]
+      # The macOS tail of build-pi.sh makes a libSystem shim beside pi-bin (scripts/lib/darwin_libsystem.py): it lists imports
+      # with Xcode's dyld_info, which nixpkgs lacks (nix/dyld-info.nix answers it), and signs what it makes with codesign.
+      ++ lib.optionals stdenv.hostPlatform.isDarwin [
+        (callPackage ./dyld-info.nix { })
+        darwin.sigtool
       ];
       # The native module Pi's TUI loads to read the keyboard's modifiers under X11.
-      buildInputs = [ libxcb ];
+      buildInputs = lib.optionals stdenv.hostPlatform.isLinux [ libxcb ];
 
       preConfigure = ''
         # build-pi.sh writes into its tree, so the tree is a copy: the source, with the workspace's built packages over it.
@@ -340,6 +347,8 @@ stdenvNoCC.mkDerivation (
         runHook postBuild
       '';
 
+      # On macOS --cpu is native, the only build there is: code for every CPU with what Apple's M1 has, so it is as shareable
+      # as Linux's baseline.
       installPhase = ''
         runHook preInstall
         mkdir -p $out/lib
@@ -347,7 +356,9 @@ stdenvNoCC.mkDerivation (
         PIBOLT_WORK=$TMPDIR/work \
           PIBOLT_BUN=$PWD/runtime/bun \
           PIBOLT_RUNTIME_STAMP=${runtimeStamp} \
-          ./tree/scripts/build-pi.sh --cpu baseline --jit ${if jit then "on" else "off"} \
+          ./tree/scripts/build-pi.sh --cpu ${
+            if stdenv.hostPlatform.isDarwin then "native" else "baseline"
+          } --jit ${if jit then "on" else "off"} \
           ${
             lib.optionalString (
               finalAttrs.plugins != [ ]
@@ -361,7 +372,7 @@ stdenvNoCC.mkDerivation (
       dontStrip = true;
       dontPatchELF = true;
       dontAutoPatchelf = true;
-      postFixup = ''
+      postFixup = lib.optionalString stdenv.hostPlatform.isLinux ''
         autoPatchelf $out/lib/pi-bolt/native
       '';
 

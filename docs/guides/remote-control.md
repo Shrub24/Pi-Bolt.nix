@@ -7,7 +7,8 @@ title: Remote control service
 Pi-Bolt can serve paired phones from a background service, so they reach this computer with no terminal open. What it does
 belongs upstream: [background service](https://github.com/opensec-git/Pi-Bolt/blob/pi-bolt/packages/coding-agent/docs/remote-control.md#background-service).
 
-Enable it from the Home Manager module this flake ships:
+Enable it from the Home Manager module this flake ships. The module writes a systemd user unit, so it is Linux only; a launchd
+agent for macOS is not packaged yet.
 
 ```nix
 {

@@ -11,11 +11,16 @@ package's provenance includes both source-built code and that binary runtime.
 
 | Layer | Responsibility |
 | --- | --- |
-| Runtime (`nix/runtime.nix`) | Fetch the released engine, unpack it and set this system's dynamic linker. |
+| Runtime (`nix/runtime.nix`) | Fetch the released engine and unpack it; on Linux, set this system's dynamic linker. |
 | Workspace (`nix/workspace.nix`) | Install Pi's dependencies and build its packages offline. |
 | Plugin set (`nix/plugin-set.nix`, when a lock is supplied) | Install the standalone plugin dependency lock. |
-| Compile (`nix/pi-bolt.nix`, `unwrapped`) | Stage source, workspace and plugins; run Pi-Bolt's baseline-CPU AOT build. |
+| Compile (`nix/pi-bolt.nix`, `unwrapped`) | Stage source, workspace and plugins; run Pi-Bolt's AOT build (baseline CPU on Linux, native on macOS). |
 | Launchers | Place environment/PATH scripts beside the compiled executable. |
+
+On macOS, Pi-Bolt's build script has one CPU target, every Apple silicon CPU, so `native` is as shareable as Linux's
+`baseline`. Its macOS steps also make a libSystem shim beside `pi-bin` and record the pages a start reads. The shim step calls
+Xcode's `dyld_info`, which nixpkgs lacks; [`nix/dyld-info.nix`](https://github.com/Shrub24/Pi-Bolt.nix/blob/main/nix/dyld-info.nix)
+answers its `-imports` form from `llvm-objdump`, and fails on any other use. Intel Macs have no released runtime.
 
 Launcher configuration does not recompile the executable. A plugin selection, JIT setting or AOT size limit changes only the
 compile layer; a plugin lock change rebuilds only the plugin set. Following a different `nixpkgs` changes every layer's hash.
